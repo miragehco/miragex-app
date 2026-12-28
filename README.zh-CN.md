@@ -42,7 +42,30 @@
 
 ---
 
-## 快速上手
+## 预编译包直接下载（免编译、开箱即用）
+
+直接前往 **[GitHub Releases 最新版本](https://github.com/miragehco/miragex-app/releases/latest)** 下载对应平台安装包：
+
+| 平台 | 安装包 | 使用方式 |
+| :--- | :--- | :--- |
+| **Android 手机端（ARM64，安卓 8.0+）** | `MirageX-Android-*-arm64.apk` | 直接安装 -> 导入节点（支持 `miragex://` 链接或 YAML）-> 首页拨动 **VPN 全局代理** |
+| **Windows 64 位** | `MirageX-Desk-*-windows-amd64.zip` | 解压后双击 `MirageX-Desk.exe`（原生托盘 + 独立窗口） |
+| **Linux 64 位** | `MirageX-Desk-*-linux-amd64.tar.gz` | 解压后运行 `./start-desk.sh`（GTK3/WebKit2 原生窗口或浏览器界面） |
+| **macOS（Apple Silicon）** | `MirageX-Desk-*-darwin-arm64.tar.gz` | 解压后运行 `./miragex-desk` |
+
+---
+
+## Android 手机端原生特性（免 Root）
+
+原生 Android 工程（`android/`）与移动端底部悬浮 Dock 界面深度打通：
+
+- **系统级 `VpnService` + 纯 Go gVisor 全协议 TCP/UDP TUN**：免 Root 接管全机 TCP、UDP 与 DNS 流量，内置 TLS SNI 与 HTTP Host 嗅探，国内直连规则与 Split DNS（防 DNS 泄露）开箱即生效。
+- **零路由回环架构**：通过 `VpnService.Builder.addDisallowedApplication(packageName)` 自动豁免自身内核连接，并通过 `LocalSocket`（`SCM_RIGHTS`）将 TUN 句柄无损传给内置 ARM64 核心（`libmiragexcore.so`）。
+- **底部悬浮 Dock + 下拉快捷磁贴**：全屏加载原生移动端悬浮 Dock 界面，支持 `miragex://` 分享链接直接唤起导入，并提供系统状态栏下拉快捷开关磁贴。
+
+---
+
+## 从源码自行构建
 
 ### 环境要求
 
@@ -99,7 +122,8 @@ miragex-app/
 │   ├── desktop_windows.go# Windows 原生托盘图标 + Edge/Chrome 无边框窗口
 │   └── desktop_other.go  # Linux / macOS 启动入口
 ├── desk/                 # Linux GTK3 + WebKit2 原生窗口外壳与示例配置
-└── scripts/              # dev.sh / build-web.sh / build-desktop.sh / test.sh
+├── android/              # 原生 Android Kotlin 工程（VpnService + LocalSocket FD 传递 + 快捷磁贴）
+└── scripts/              # dev.sh / build-web.sh / build-desktop.sh / build-android.sh / test.sh
 ```
 
 ---

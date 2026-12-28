@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mirage-X</string>
+    <string name="vpn_channel_name">Mirage-X VPN Service</string>
+    <string name="vpn_notif_title">Mirage-X 已连接</string>
+    <string name="vpn_notif_text">正在通过 MX-Morph v2 安全隧道保护全机流量</string>
+    <string name="vpn_stop_action">断开连接</string>
+</resources>

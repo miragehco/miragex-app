@@ -3,9 +3,19 @@ web/node_modules/
 web/tsconfig.tsbuildinfo
 cmd/miragex-desk/dist/assets/
 
-# Compiled desktop binaries
+# Compiled desktop & mobile binaries
 dist/
 *.exe
+*.apk
+*.jks
+*.keystore
+
+# Android Gradle & native library outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/jniLibs/
+android/local.properties
 
 # Local runtime configs
 desk/config.yaml

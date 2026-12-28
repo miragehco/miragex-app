@@ -1,0 +1,137 @@
+name: CI & Release (Desktop + Android APK)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+
+      - name: Setup Node & pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup JDK 17 for Android Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Build Responsive Web UI & Verify Go Desktop Targets
+        run: ./scripts/test.sh
+
+      - name: Build & Package Desktop + Signed Android ARM64 APK
+        env:
+          VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.1.0-dev' }}
+        run: |
+          set -euo pipefail
+          OUT="${GITHUB_WORKSPACE}/release-assets"
+          STAGE="$(mktemp -d)"
+          mkdir -p "${OUT}"
+
+          # 1. Cross-compile all desktop binaries (with freshly built Web UI embedded)
+          MIRAGEX_VERSION="${VERSION}" ./scripts/build-desktop.sh --all
+
+          # Windows standalone bundle (.zip)
+          WIN_PKG="${STAGE}/MirageX-Desk-${VERSION}-windows-amd64"
+          mkdir -p "${WIN_PKG}"
+          cp dist/MirageX-Desk-windows-amd64.exe "${WIN_PKG}/MirageX-Desk.exe"
+          cp desk/config.example.yaml "${WIN_PKG}/config.example.yaml"
+          cp LICENSE README.md README.zh-CN.md "${WIN_PKG}/"
+          (cd "${STAGE}" && zip -rq "${OUT}/MirageX-Desk-${VERSION}-windows-amd64.zip" "MirageX-Desk-${VERSION}-windows-amd64")
+
+          # Linux Desktop bundle (.tar.gz)
+          LIN_PKG="${STAGE}/MirageX-Desk-${VERSION}-linux-amd64"
+          mkdir -p "${LIN_PKG}"
+          cp dist/miragex-desk-linux-amd64 "${LIN_PKG}/miragex-desk"
+          cp desk/miragex-desk.py desk/config.example.yaml "${LIN_PKG}/"
+          cp LICENSE README.md README.zh-CN.md "${LIN_PKG}/"
+          cat > "${LIN_PKG}/start-desk.sh" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          CFG="${1:-${DIR}/config.yaml}"
+          [[ -f "${CFG}" ]] || cp "${DIR}/config.example.yaml" "${CFG}"
+          if python3 -c "import gi; gi.require_version('Gtk', '3.0'); gi.require_version('WebKit2', '4.1')" 2>/dev/null; then
+            exec python3 "${DIR}/miragex-desk.py" --core "${DIR}/miragex-desk" --config "${CFG}" --ctl 127.0.0.1:19097
+          else
+            exec "${DIR}/miragex-desk" -f "${CFG}" -ext-ctl 127.0.0.1:19097
+          fi
+          SH
+          chmod +x "${LIN_PKG}/miragex-desk" "${LIN_PKG}/miragex-desk.py" "${LIN_PKG}/start-desk.sh"
+          tar -C "${STAGE}" -czf "${OUT}/MirageX-Desk-${VERSION}-linux-amd64.tar.gz" "MirageX-Desk-${VERSION}-linux-amd64"
+
+          # macOS Apple Silicon bundle (.tar.gz)
+          MAC_PKG="${STAGE}/MirageX-Desk-${VERSION}-darwin-arm64"
+          mkdir -p "${MAC_PKG}"
+          cp dist/miragex-desk-darwin-arm64 "${MAC_PKG}/miragex-desk"
+          chmod +x "${MAC_PKG}/miragex-desk"
+          cp desk/config.example.yaml LICENSE README.md README.zh-CN.md "${MAC_PKG}/"
+          tar -C "${STAGE}" -czf "${OUT}/MirageX-Desk-${VERSION}-darwin-arm64.tar.gz" "MirageX-Desk-${VERSION}-darwin-arm64"
+
+          # 2. Build Signed Android ARM64 APK (VpnService + gVisor TCP/UDP TUN + Mobile Dock UI)
+          KS_PATH="${STAGE}/miragex-release.jks"
+          keytool -genkeypair -v -keystore "${KS_PATH}" -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias miragex -storepass miragex-release -keypass miragex-release \
+            -dname "CN=Mirage-X, OU=Mobile, O=Mirage-X, L=Internet, S=Net, C=US"
+
+          ANDROID_KEYSTORE_PATH="${KS_PATH}" \
+          ANDROID_KEYSTORE_PASSWORD="miragex-release" \
+          ANDROID_KEY_ALIAS="miragex" \
+          ANDROID_KEY_PASSWORD="miragex-release" \
+          MIRAGEX_VERSION="${VERSION}" \
+          ./scripts/build-android.sh
+
+          cp "dist/MirageX-Android-${VERSION}-arm64.apk" "${OUT}/MirageX-Android-${VERSION}-arm64.apk"
+
+          # Verify APK signature using Android build-tools apksigner if present
+          APKSIGNER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [[ -n "${APKSIGNER}" ]]; then
+            "${APKSIGNER}" verify --print-certs "${OUT}/MirageX-Android-${VERSION}-arm64.apk"
+          fi
+
+          (cd "${OUT}" && sha256sum *.zip *.tar.gz *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: miragex-app-release-assets
+          path: release-assets/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-assets/*.zip
+            release-assets/*.tar.gz
+            release-assets/*.apk
+            release-assets/SHA256SUMS.txt

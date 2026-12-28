@@ -7,7 +7,7 @@ set -euo pipefail
 #   ./scripts/build-desktop.sh --all    # build Linux amd64/arm64, macOS arm64, and Windows GUI .exe
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${MIRAGEX_VERSION:-v2.1.0}"
+VERSION="${MIRAGEX_VERSION:-v1.1.0}"
 OUT_DIR="${ROOT_DIR}/dist"
 LDFLAGS="-s -w -X github.com/miragehco/miragex-core/core/api.CoreVersion=${VERSION}-miragex-core"
 LDFLAGS_WIN="${LDFLAGS} -H=windowsgui"

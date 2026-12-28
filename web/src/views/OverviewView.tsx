@@ -34,6 +34,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 
+declare global {
+  interface Window {
+    MirageXAndroid?: {
+      isVpnRunning: () => boolean;
+      toggleVpn: (enable: boolean) => void;
+      getAppVersion?: () => string;
+    };
+  }
+}
+
 export interface TrafficPoint {
   time: string;
   up: number;
@@ -71,6 +81,41 @@ export function OverviewView({
   const [probing, setProbing] = React.useState(false);
   const [quickDelay, setQuickDelay] = React.useState<number | null>(null);
   const [copiedCmd, setCopiedCmd] = React.useState(false);
+
+  const isAndroidApp =
+    typeof window !== "undefined" && typeof window.MirageXAndroid !== "undefined";
+  const [androidVpnOn, setAndroidVpnOn] = React.useState<boolean>(() =>
+    isAndroidApp ? Boolean(window.MirageXAndroid?.isVpnRunning?.()) : false
+  );
+
+  React.useEffect(() => {
+    if (!isAndroidApp) return;
+    const sync = () => {
+      setAndroidVpnOn(Boolean(window.MirageXAndroid?.isVpnRunning?.()));
+    };
+    const onNativeEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ running?: boolean }>).detail;
+      if (typeof detail?.running === "boolean") {
+        setAndroidVpnOn(detail.running);
+      } else {
+        sync();
+      }
+      onRefresh();
+    };
+    sync();
+    window.addEventListener("miragex-android-vpn", onNativeEvent);
+    return () => window.removeEventListener("miragex-android-vpn", onNativeEvent);
+  }, [isAndroidApp, onRefresh]);
+
+  const handleAndroidVpnToggle = (next: boolean) => {
+    if (!window.MirageXAndroid) return;
+    try {
+      window.MirageXAndroid.toggleVpn(next);
+      toast.info(next ? "正在请求启动 Android VPN..." : "正在停止 Android VPN...");
+    } catch (err) {
+      toast.error(`切换 VPN 失败: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
 
   const activeNode = overview?.active_node;
   const snap = activeNode?.snapshot;
@@ -703,18 +748,33 @@ export function OverviewView({
         <div className="flex flex-col justify-between gap-3 rounded-[20px] bg-gradient-to-br from-[#5BA2FF] to-[#3B7EFF] p-3.5 text-white shadow-[0_10px_22px_rgba(59,126,255,0.22)]">
           <div className="flex items-center justify-between">
             <Globe className="size-4.5 text-white" aria-hidden="true" />
-            <Switch
-              aria-label="切换系统代理"
-              checked={Boolean(overview?.sysproxy.enabled)}
-              disabled={!overview?.sysproxy.supported}
-              onCheckedChange={(v) => void handleSysProxyToggle(v)}
-              className="bg-white/30 data-[state=checked]:bg-emerald-400"
-            />
+            {isAndroidApp ? (
+              <Switch
+                aria-label="切换 Android VPN"
+                checked={androidVpnOn || Boolean(overview?.tun.running)}
+                onCheckedChange={(v) => handleAndroidVpnToggle(v)}
+                className="bg-white/30 data-[state=checked]:bg-emerald-400"
+              />
+            ) : (
+              <Switch
+                aria-label="切换系统代理"
+                checked={Boolean(overview?.sysproxy.enabled)}
+                disabled={!overview?.sysproxy.supported}
+                onCheckedChange={(v) => void handleSysProxyToggle(v)}
+                className="bg-white/30 data-[state=checked]:bg-emerald-400"
+              />
+            )}
           </div>
           <div>
-            <div className="text-xs font-semibold">系统代理</div>
+            <div className="text-xs font-semibold">
+              {isAndroidApp ? "VPN 全局代理" : "系统代理"}
+            </div>
             <div className="font-mono text-[10px] text-white/85 tabular-nums">
-              :{overview?.mixed_port ?? 17897}
+              {isAndroidApp
+                ? androidVpnOn || overview?.tun.running
+                  ? "TUN 已接管"
+                  : "点击开启"
+                : `:${overview?.mixed_port ?? 17897}`}
             </div>
           </div>
         </div>

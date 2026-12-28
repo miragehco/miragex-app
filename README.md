@@ -42,7 +42,30 @@
 
 ---
 
-## Quick Start
+## Prebuilt Downloads (No Build Required)
+
+Download ready-to-run packages directly from **[GitHub Releases](https://github.com/miragehco/miragex-app/releases/latest)**:
+
+| Platform | Package | How to Run |
+| :--- | :--- | :--- |
+| **Android (ARM64, Android 8.0+)** | `MirageX-Android-*-arm64.apk` | Tap to install, import node (`miragex://` link or YAML), flip **VPN 全局代理** |
+| **Windows (x64)** | `MirageX-Desk-*-windows-amd64.zip` | Unzip and double-click `MirageX-Desk.exe` (system tray + app window) |
+| **Linux (x64)** | `MirageX-Desk-*-linux-amd64.tar.gz` | Extract and run `./start-desk.sh` (native GTK3/WebKit2 or browser UI) |
+| **macOS (Apple Silicon)** | `MirageX-Desk-*-darwin-arm64.tar.gz` | Extract and run `./miragex-desk` |
+
+---
+
+## Android Client Features
+
+The native Android client (`android/`) runs **without root**:
+
+- **Device-Wide `VpnService` + Pure-Go gVisor TCP/UDP TUN**: Captures all IPv4 TCP/UDP & DNS traffic on the phone and routes it through `miragex-core`'s rule engine, Split DNS, and MX-Morph v2 tunnel — with TLS SNI & HTTP Host sniffing so domestic direct rules work automatically.
+- **Zero Routing Loop**: Uses `VpnService.Builder.addDisallowedApplication(packageName)` and transfers the live TUN FD cleanly to the embedded ARM64 core (`libmiragexcore.so`) over `LocalSocket` (`SCM_RIGHTS`).
+- **Native Mobile Dock UI + Quick Settings Tile**: Renders the adaptive floating bottom glass dock in a full-screen WebView bridged to `VpnService`, supports `miragex://` one-tap deep-link import, and includes an Android Quick Settings pull-down tile.
+
+---
+
+## Quick Start (Build from Source)
 
 ### Prerequisites
 
@@ -99,7 +122,8 @@ miragex-app/
 │   ├── desktop_windows.go# Native Win32 system tray + Edge/Chrome --app window
 │   └── desktop_other.go  # Linux/macOS launcher entrypoint
 ├── desk/                 # Linux native GTK3 + WebKit2 wrapper & starter config
-└── scripts/              # dev.sh, build-web.sh, build-desktop.sh, test.sh
+├── android/              # Native Android Kotlin app (VpnService + LocalSocket FD bridge + QS Tile)
+└── scripts/              # dev.sh, build-web.sh, build-desktop.sh, build-android.sh, test.sh
 ```
 
 ---

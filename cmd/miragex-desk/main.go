@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"io"
@@ -8,12 +9,33 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"time"
 
 	"github.com/miragehco/miragex-core/core/api"
 	"github.com/miragehco/miragex-core/core/config"
 	"github.com/miragehco/miragex-core/core/kernel"
 )
+
+func ensureFallbackDNS() {
+	if runtime.GOOS != "linux" && runtime.GOOS != "android" {
+		return
+	}
+	if _, err := os.Stat("/etc/resolv.conf"); err == nil {
+		return
+	}
+	net.DefaultResolver = &net.Resolver{
+		PreferGo: true,
+		Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
+			d := &net.Dialer{Timeout: 4 * time.Second}
+			if c, err := d.DialContext(ctx, network, "223.5.5.5:53"); err == nil {
+				return c, nil
+			}
+			return d.DialContext(ctx, network, "1.1.1.1:53")
+		},
+	}
+}
 
 const defaultStarterYAML = `mixed-port: 17897
 allow-lan: false
@@ -120,19 +142,25 @@ func pickControllerAddr(preferred string) string {
 }
 
 func main() {
+	ensureFallbackDNS()
+
 	var (
-		homeDir    string
-		configFile string
-		extCtl     string
-		secret     string
-		noWindow   bool
+		homeDir        string
+		configFile     string
+		extCtl         string
+		androidTunSock string
+		secret         string
+		noWindow       bool
+		headless       bool
 	)
 
 	flag.StringVar(&homeDir, "d", "", "set configuration directory")
 	flag.StringVar(&configFile, "f", "", "specify configuration file")
 	flag.StringVar(&extCtl, "ext-ctl", "", "override controller/Desk UI TCP address")
+	flag.StringVar(&androidTunSock, "android-tun-sock", "", "Unix socket path for receiving Android VpnService TUN FD via SCM_RIGHTS")
 	flag.StringVar(&secret, "secret", "", "override controller secret")
 	flag.BoolVar(&noWindow, "no-window", false, "start minimized in tray without opening window")
+	flag.BoolVar(&headless, "headless", false, "run without opening a browser window (for Android/Linux wrappers)")
 	flag.Parse()
 
 	defHome, defConfig := resolveDefaultPaths()
@@ -183,6 +211,15 @@ func main() {
 		showFatalError("Mirage-X Desk 启动失败", fmt.Sprintf("本地端口监听失败 (mixed-port=%d):\n%v", cfg.MixedPort, err))
 		os.Exit(1)
 	}
+	if androidTunSock != "" {
+		stopSock, serr := k.ServeAndroidTunSocket(androidTunSock)
+		if serr != nil {
+			log.Printf("[miragex-desk] android TUN socket %s error: %v", androidTunSock, serr)
+		} else {
+			defer stopSock()
+			log.Printf("[miragex-desk] Android VpnService TUN socket listening on %s", androidTunSock)
+		}
+	}
 
 	ctlSecret := cfg.Secret
 	if secret != "" {
@@ -210,6 +247,6 @@ func main() {
 	log.Printf("[miragex-desk] %s started: ui=%s mixed-port=%d mode=%s config=%s",
 		api.CoreVersion, uiURL, cfg.MixedPort, strings.ToLower(cfg.Mode), configFile)
 
-	runDesktopApp(k, uiURL, !noWindow)
+	runDesktopApp(k, uiURL, !noWindow && !headless)
 	log.Printf("[miragex-desk] exiting cleanly")
 }
