@@ -1,0 +1,333 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Mirage-X Desk — Adaptive Pastel-Violet Light & Twilight-Indigo Dark Design System
+ * Full semantic tokens + zero-jitter layout stability rules.
+ */
+:root {
+  color-scheme: light;
+  --background: #F4F5FC;
+  --sidebar: #FFFFFF;
+  --foreground: #1E2438;
+  --card: #FFFFFF;
+  --card-foreground: #1E2438;
+  --popover: #FFFFFF;
+  --popover-foreground: #1E2438;
+  --surface-subtle: #F7F8FD;
+  --surface-hover: #F1F2FA;
+  --surface-active: #F1EEFF;
+  --primary: #734BFF;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E6E9F6;
+  --secondary-foreground: #1E2438;
+  --muted: #F0F2FA;
+  --muted-foreground: #646E8A;
+  --accent: #734BFF;
+  --accent-foreground: #FFFFFF;
+  --destructive: #E11D48;
+  --destructive-foreground: #FFFFFF;
+  --warning: #D97706;
+  --border: #E6E9F5;
+  --input: #DDE2F2;
+  --ring: #734BFF;
+  --arc-track: #ECEFF9;
+  --dock-bg: rgba(255, 255, 255, 0.92);
+  --topbar-bg: rgba(255, 255, 255, 0.88);
+  --card-shadow: 0 10px 30px rgba(108, 71, 255, 0.055), 0 1px 2px rgba(30, 36, 56, 0.04);
+  --radius: 1.125rem;
+
+  /* Emil Kowalski + Q-bounce calibrated easing & spring curves */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring-jelly: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-spring-snappy: cubic-bezier(0.22, 1.38, 0.36, 1);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0E1220;
+  --sidebar: #131829;
+  --foreground: #F1F4FD;
+  --card: #181F35;
+  --card-foreground: #F1F4FD;
+  --popover: #1B233C;
+  --popover-foreground: #F1F4FD;
+  --surface-subtle: #121728;
+  --surface-hover: #212A46;
+  --surface-active: rgba(139, 98, 255, 0.18);
+  --primary: #8B62FF;
+  --primary-foreground: #FFFFFF;
+  --secondary: #252E4A;
+  --secondary-foreground: #F1F4FD;
+  --muted: #1E2640;
+  --muted-foreground: #9AA6C7;
+  --accent: #8B62FF;
+  --accent-foreground: #FFFFFF;
+  --destructive: #F43F5E;
+  --destructive-foreground: #FFFFFF;
+  --warning: #F59E0B;
+  --border: rgba(167, 179, 224, 0.13);
+  --input: rgba(167, 179, 224, 0.2);
+  --ring: #8B62FF;
+  --arc-track: #263050;
+  --dock-bg: rgba(20, 26, 46, 0.90);
+  --topbar-bg: rgba(19, 24, 41, 0.88);
+  --card-shadow: 0 12px 30px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-sidebar: var(--sidebar);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-active: var(--surface-active);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: 0.625rem;
+  --radius-md: 0.875rem;
+  --radius-lg: var(--radius);
+  --radius-xl: 1.375rem;
+  --font-sans: "Poppins", "Inter", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* {
+  border-color: var(--border);
+}
+
+::selection {
+  background: rgba(115, 75, 255, 0.24);
+  color: inherit;
+}
+
+.dark ::selection {
+  background: rgba(139, 98, 255, 0.36);
+  color: #FFFFFF;
+}
+
+@keyframes skeletonPulse {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.skeleton-block {
+  background-color: var(--surface-hover);
+  animation: skeletonPulse 1.4s ease-in-out infinite;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (min-width: 768px) {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Zero-jitter scrollbar reservation on main desktop workspace */
+.stable-scroll {
+  scrollbar-gutter: stable;
+}
+
+/* Crisp Q-bounce view reveal (transform + opacity only, zero layout shift) */
+@keyframes viewPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.view-panel {
+  animation: viewPopIn 240ms var(--ease-spring-snappy);
+  contain: layout style;
+}
+
+/* Soft ambient theme-aware card shadow */
+.soft-card {
+  box-shadow: var(--card-shadow);
+}
+
+/* Subtle breathing beacon on live status dots */
+@keyframes livePulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(52, 211, 153, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+  }
+}
+
+.live-pulse {
+  animation: livePulseRing 2.2s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+
+/* Playful Q-bounce hover on brand logo */
+.logo-jelly {
+  transition: transform 340ms var(--ease-spring-jelly), box-shadow 220ms ease;
+}
+
+@media (hover: hover) {
+  .logo-jelly:hover {
+    transform: scale(1.1) rotate(-6deg);
+    box-shadow: 0 10px 22px rgba(115, 75, 255, 0.38);
+  }
+}
+
+.logo-jelly:active {
+  transform: scale(0.92) rotate(3deg);
+  transition-duration: 90ms;
+}
+
+/* Tactile Q-bounce press & springy release */
+.pressable {
+  transition:
+    transform 300ms var(--ease-spring-jelly),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 180ms ease,
+    opacity 150ms ease;
+}
+
+.pressable:active:not(:disabled) {
+  transform: scale(0.94);
+  transition-duration: 90ms;
+  transition-timing-function: var(--ease-out-strong);
+}
+
+/* Interactive card Q-bounce lift (hover devices only to prevent sticky touch hover) */
+.card-spring {
+  transition:
+    transform 320ms var(--ease-spring-jelly),
+    box-shadow 220ms var(--ease-out-strong),
+    border-color 180ms ease;
+}
+
+@media (hover: hover) {
+  .card-spring:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.card-spring:active {
+  transform: translateY(0) scale(0.985);
+  transition-duration: 90ms;
+  transition-timing-function: var(--ease-out-strong);
+}
+
+/* Modal backdrop smooth reveal */
+.dialog-backdrop {
+  opacity: 1;
+  transition: opacity 180ms var(--ease-out-strong);
+}
+
+@starting-style {
+  .dialog-backdrop {
+    opacity: 0;
+  }
+}
+
+/* Modal enters with Q-bounce jelly pop inside flex centering wrapper */
+.dialog-panel {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    transform 340ms var(--ease-spring-jelly),
+    opacity 180ms var(--ease-out-strong);
+}
+
+@starting-style {
+  .dialog-panel {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-panel,
+  .live-pulse {
+    animation: none;
+  }
+  .pressable,
+  .card-spring,
+  .logo-jelly {
+    transition: opacity 150ms ease, background-color 150ms ease, border-color 150ms ease;
+  }
+  .pressable:active:not(:disabled),
+  .card-spring:hover,
+  .card-spring:active,
+  .logo-jelly:hover,
+  .logo-jelly:active {
+    transform: none;
+  }
+  .dialog-panel {
+    transition: opacity 150ms ease;
+  }
+  @starting-style {
+    .dialog-panel {
+      opacity: 0;
+      transform: translateY(0) scale(1);
+    }
+  }
+}
+
+/* Subtle theme-aware scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 98, 255, 0.22);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 98, 255, 0.4);
+}

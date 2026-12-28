@@ -1,0 +1,19 @@
+# Node & frontend build outputs
+web/node_modules/
+web/tsconfig.tsbuildinfo
+cmd/miragex-desk/dist/assets/
+
+# Compiled desktop binaries
+dist/
+*.exe
+
+# Local runtime configs
+desk/config.yaml
+*.local.yaml
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
